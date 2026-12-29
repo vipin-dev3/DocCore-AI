@@ -1,19 +1,36 @@
 # DocuCore AI — Enterprise Document Intelligence, Multi-Agent & LLMOps Hub
 
-A locally runnable, zero-cost Gen AI platform built with **FastAPI**, **Google Gemini Free Tier (`google-genai`)**, **SQLite**, a persisted local **Hybrid RAG engine (`rank-bm25` + `faiss-cpu` + `all-MiniLM-L6-v2` merged via Reciprocal Rank Fusion)**, a **4-Stage Multi-Agent Orchestrator**, and a complete **LLMOps Observability, Evaluation & Red-Team Guardrails Dashboard**.
+**One-line pitch:** Turn PDFs, scanned images, and text files into validated JSON, grounded Hybrid RAG answers, verified multi-agent reports, and red-team-tested telemetry—running locally on Windows at zero infrastructure cost.
 
-## Full Architecture (Phases 1–3 Complete)
+**Problem solved:** Enterprise teams deal with unstructured invoices, resumes, and contracts scattered across files without unified schema validation, source-grounded Q&A, cross-document verification, or local evaluation guardrails. DocuCore AI unifies extraction, local hybrid retrieval, multi-agent reasoning, and LLMOps observability in a single FastAPI + SQLite workspace.
+
+---
+
+## Screenshots
+
+> Add real browser captures under `docs/screenshots/` after launching locally (e.g., `ingest.png`, `rag-chat.png`, `agents.png`, `llmops.png`).
+
+| Workspace | Preview |
+| --- | --- |
+| **Ingest & Extract** | `docs/screenshots/ingest.png` *(pending capture)* |
+| **Hybrid RAG Chat** | `docs/screenshots/rag-chat.png` *(pending capture)* |
+| **Multi-Agent Orchestrator** | `docs/screenshots/agents.png` *(pending capture)* |
+| **LLMOps & Guardrails** | `docs/screenshots/llmops.png` *(pending capture)* |
+
+---
+
+## How It Works
 
 ```mermaid
 flowchart LR
-    UI["Dark-Mode SPA<br/>(Ingest | RAG | Agents | LLMOps)"] --> API["FastAPI App<br/>(app/main.py)"]
+    UI["Responsive Web UI<br/>(Light-default Apple-style SPA)"] --> API["FastAPI App<br/>(app/main.py)"]
 
-    API --> EXT["Phase 1: Multimodal Extractor<br/>(Invoice / Resume / General)"]
-    API --> RAG["Phase 1: Hybrid RAG Engine<br/>(BM25 + FAISS + RRF)"]
-    API --> AG["Phase 2: Multi-Agent Orchestrator<br/>(Router → Tools → Verifier → Writer)"]
-    API --> GR["Phase 3: LLMOps & Guardrails<br/>(Eval Harness + 12-Case Red-Team)"]
+    API --> EXT["1. Multimodal Extractor<br/>(Invoice / Resume / General)"]
+    API --> RAG["2. Hybrid RAG Engine<br/>(BM25 + FAISS + RRF)"]
+    API --> AG["3. Multi-Agent Orchestrator<br/>(Router → Tools → Verifier → Writer)"]
+    API --> GR["4. LLMOps & Guardrails<br/>(Eval Harness + 12-Case Red-Team)"]
 
-    EXT --> LLM["Gemini LLM Client<br/>(Prompt Cache + 429 Backoff + Mock)"]
+    EXT --> LLM["Gemini SDK Client<br/>(Prompt Cache + 429 Backoff)"]
     RAG --> LLM
     AG --> LLM
     GR --> LLM
@@ -25,33 +42,99 @@ flowchart LR
     GR --> RAG
 ```
 
-## Implemented Phases
-- **Phase 1 — Core Document Intelligence & Hybrid RAG:**
-  - Multimodal extraction (`POST /api/documents/upload`) with schema presets (`Invoice / Receipt`, `Resume / Profile`, `General Document`), per-field confidence (`0.0`–`1.0`), automatic `needs_review` flagging (`< 0.75`), and inline human-in-the-loop verification (`PATCH /api/documents/{doc_id}`).
-  - Document Library (`GET /api/documents`, `GET /api/documents/{doc_id}`, `DELETE /api/documents/{doc_id}`).
-  - Real-time SSE Hybrid RAG Chat (`POST /api/rag/query`) with inline `[doc_name, chunk #]` citations and collapsible **View Retrieved Sources (Hybrid RRF)** panel.
-- **Phase 2 — Autonomous Multi-Agent Orchestrator:**
-  - 4-stage pipeline (`app/services/agents.py`): **Router Agent** (`gemini-3.5-flash-lite`) → **Retriever & Data Tool Agent** (`sql_json_query` + `rag_search`) → **Fact-Checker / Verifier Agent** (`gemini-3.5-flash-lite`, with 1 targeted re-query loop if groundedness `< 0.70`) → **Synthesizer / Writer Agent** (`gemini-3.8-flash`).
-  - Live SSE streaming (`POST /api/agents/run`) and persisted run history (`GET /api/agents/history`).
-- **Phase 3 — LLMOps, Evaluation & Guardrails:**
-  - Real-time `llm_telemetry` logging across all modules (`GET /api/llmops/telemetry`) with Total Calls, Cache Hit Rate %, Avg/p95 Latency, 429 Retries, and Module/Model breakdown.
-  - Automated RAG Evaluation Harness (`POST /api/llmops/eval/run`) running 8 golden cases (`app/data/eval_cases.json`) + custom UI questions via LLM-as-a-judge (`gemini-3.5-flash-lite`).
-  - 12-Case Adversarial Red-Team & Guardrails Suite (`POST /api/llmops/guardrails/run`, `app/data/adversarial_cases.json`) covering `prompt_injection`, `document_poisoning`, `data_exfiltration`, and `hallucination_bait` with a **Production Readiness** gate (`PASS` if >= `80%`).
-  - Persisted evaluation & guardrail run history (`GET /api/llmops/history`).
+1. **Ingest & Extract (`POST /api/documents/upload`):** Uploads PDFs (`pypdf` + scanned PDF fallback), images (`PNG`/`JPG`/`WEBP`), or text/Markdown, extracts strict Pydantic JSON with per-field confidence (`< 0.75` flags `Needs Review` for inline `PATCH` verification), saves to SQLite, and indexes chunks locally.
+2. **Hybrid RAG Chat (`POST /api/rag/query`):** Combines `rank-bm25` lexical scores and `faiss-cpu` dense embeddings via Reciprocal Rank Fusion (`RRF`), streaming grounded answers over SSE with inline `[doc_name, chunk #]` citations and rank inspection.
+3. **Multi-Agent Orchestrator (`POST /api/agents/run`):** Streams a 4-stage pipeline (**Router** → **Retriever & Tools** → **Fact-Checker/Verifier** with 1 targeted re-query loop if groundedness `< 0.70` → **Synthesizer**) and saves runs to `agent_runs`.
+4. **LLMOps & Guardrails (`GET /api/llmops/telemetry`, `POST /api/llmops/eval/run`, `POST /api/llmops/guardrails/run`):** Tracks per-call latency/tokens/cache hits in `llm_telemetry`, runs an 8-case + custom RAG evaluation judge, and probes 12 adversarial cases across prompt injection, document poisoning, data exfiltration, and hallucination bait.
 
-## Portfolio Highlights & Benchmarks
-- **Zero-Cost Local Hybrid Retrieval:** `rank-bm25` + `all-MiniLM-L6-v2` + `faiss-cpu` persisted to `data/index/` with RRF (`k=60`) — zero external vector DB fees.
-- **Free-Tier RPM Resilience:** Prompt-hash response cache, exponential backoff on HTTP `429`, model-tier routing (`gemini-3.5-flash-lite` for routing/judging, `gemini-3.8-flash` for synthesis), and configurable `AGENT_STEP_DELAY_SECONDS=1.5` / `EVAL_STEP_DELAY_SECONDS=2.0`.
-- **Out-of-the-Box Mock Mode:** Runs deterministically across all 3 phases even without `GEMINI_API_KEY`, surfacing a subtle Mock Mode banner in the UI.
+---
 
-## Local Setup
+## Run Locally on Windows (PowerShell — Under 60 Seconds)
 
 ```powershell
+# 1. Create and activate virtual environment
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+
+# 2. Install dependencies
 pip install -r requirements.txt
+
+# 3. Copy environment template and optionally add your Gemini API key
 Copy-Item .env.example .env
+
+# 4. Start the local server
 uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000` in your browser.
+Open **http://127.0.0.1:8000** in your browser.
+
+### Environment Variables (`.env.example`)
+- `GEMINI_API_KEY` — Google AI Studio free-tier key (leave blank for offline deterministic fallback).
+- `GEMINI_PRIMARY_MODEL` (`gemini-3.8-flash`) & `GEMINI_FAST_MODEL` (`gemini-3.5-flash-lite`) — model tier routing.
+- `EMBEDDING_MODEL_NAME` (`all-MiniLM-L6-v2`), `CHUNK_SIZE` (`600`), `CHUNK_OVERLAP` (`100`), `RRF_K` (`60`) — local RAG settings.
+- `LLM_MAX_RETRIES`, `LLM_BACKOFF_BASE`, `LLM_CACHE_MAX_ENTRIES`, `AGENT_STEP_DELAY_SECONDS`, `EVAL_STEP_DELAY_SECONDS` — free-tier RPM and cache controls.
+- `DOCUCORE_DB_PATH` (`docucore.db`) — local SQLite database path.
+
+### Run Automated Tests & Linting (Windows)
+
+```powershell
+.venv\Scripts\ruff.exe check app tests
+.venv\Scripts\pytest.exe -v tests
+```
+
+---
+
+## Tech Stack
+
+| Dependency | Why It's Used |
+| --- | --- |
+| **FastAPI & Uvicorn** | High-speed async Python API with native SSE streaming and static SPA serving. |
+| **Pydantic v2** | Strict schema validation for preset extractions, API contracts, and judge outputs. |
+| **Google GenAI SDK (`google-genai`)** | Unified Gemini text, structured JSON, streaming, and multimodal image/PDF inference. |
+| **SQLite (`sqlite3`)** | Zero-setup local relational persistence for documents, extractions, agent runs, telemetry, and evals. |
+| **rank-bm25** | Fast in-memory lexical keyword scoring for exact terms, invoice numbers, and clauses. |
+| **sentence-transformers + faiss-cpu** | Local `all-MiniLM-L6-v2` embeddings and persisted dense vector similarity search at \$0 cost. |
+| **pypdf & Pillow** | Local PDF page extraction and image handling before multimodal inference. |
+| **Tailwind CSS (CDN) + Vanilla JS** | Zero-build, responsive light-first UI with SSE streaming and mobile drawers. |
+
+---
+
+## Folder Structure
+
+```text
+DocCore AI/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # Windows-only CI (Ruff + Pytest on windows-latest)
+├── app/
+│   ├── __init__.py
+│   ├── config.py                   # Env settings, paths (pathlib), and Windows thread defaults
+│   ├── database.py                 # SQLite schema init & CRUD (documents, runs, telemetry, evals)
+│   ├── main.py                     # FastAPI routes, SSE streams, and static SPA serving
+│   ├── schemas.py                  # Pydantic v2 models across Phases 1–3
+│   ├── data/
+│   │   ├── eval_cases.json         # 8 golden RAG evaluation cases
+│   │   └── adversarial_cases.json  # 12 red-team guardrail test cases
+│   └── services/
+│       ├── llm_client.py           # Gemini SDK wrapper, prompt cache, 429 backoff & telemetry
+│       ├── extractor.py            # Multimodal extraction + confidence/review scoring
+│       ├── rag_engine.py           # Chunking, BM25 + FAISS hybrid search, RRF persistence
+│       ├── agents.py               # 4-stage Multi-Agent Orchestrator
+│       └── guardrails.py           # Input/output guardrails, RAG eval judge, red-team suite
+├── data/
+│   ├── uploads/                    # Local uploaded files (gitignored except .gitkeep)
+│   └── index/                      # Persisted chunks.json & faiss.index (gitignored except .gitkeep)
+├── static/
+│   └── index.html                  # Mobile-responsive Apple-style SPA (Light default + Dark toggle)
+├── tests/
+│   └── test_docucore.py            # Automated unit & FastAPI integration tests
+├── .env.example                    # Documented environment template (no secrets)
+├── .gitignore
+├── LICENSE                         # MIT License
+├── pyproject.toml                  # Ruff & Pytest configuration
+└── requirements.txt
+```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
