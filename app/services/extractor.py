@@ -6,7 +6,7 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import Any, Literal, Type
+from typing import Any, Literal
 
 from pydantic import BaseModel
 from pypdf import PdfReader
@@ -32,7 +32,7 @@ IMAGE_MIME_MAP = {
     ".webp": "image/webp",
 }
 
-PRESET_MODEL_MAP: dict[SchemaPreset, Type[BaseModel]] = {
+PRESET_MODEL_MAP: dict[SchemaPreset, type[BaseModel]] = {
     "Invoice / Receipt": InvoiceExtraction,
     "Resume / Profile": ResumeExtraction,
     "General Document": GeneralDocumentExtraction,

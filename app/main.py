@@ -6,9 +6,9 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Iterator
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -71,7 +71,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Enterprise Document Intelligence & Agent Hub (Phase 1)",
+    description="Enterprise Document Intelligence, Multi-Agent & LLMOps Hub",
     lifespan=lifespan,
 )
 

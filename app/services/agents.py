@@ -7,8 +7,9 @@ import logging
 import re
 import time
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Iterator
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
 
 from app import database
 from app.config import settings
@@ -25,7 +26,7 @@ logger = logging.getLogger("docucore.agents")
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _parse_json_safely(raw_text: str) -> dict[str, Any]:

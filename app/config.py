@@ -17,7 +17,7 @@ load_dotenv(BASE_DIR / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    """Centralized configuration for DocuCore AI Phase 1."""
+    """Centralized configuration for DocuCore AI."""
 
     app_name: str = "DocuCore AI"
     app_version: str = "0.3.0"

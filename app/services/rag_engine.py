@@ -58,6 +58,7 @@ class LocalEmbeddingBackend:
                 return
             try:
                 import socket
+
                 from sentence_transformers import SentenceTransformer
 
                 try:

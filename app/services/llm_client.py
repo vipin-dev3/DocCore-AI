@@ -11,9 +11,10 @@ import threading
 import time
 import uuid
 from collections import deque
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
-from typing import Any, Iterator
+from datetime import UTC, datetime
+from typing import Any
 
 from app import database
 from app.config import settings
@@ -540,7 +541,7 @@ class LLMClient:
             latency = (time.perf_counter() - start_time) * 1000
             self._record_log(
                 LLMRequestLog(
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                     model=chosen_model,
                     purpose=purpose,
                     prompt_hash=prompt_hash,
@@ -574,7 +575,7 @@ class LLMClient:
             latency = (time.perf_counter() - start_time) * 1000
             self._record_log(
                 LLMRequestLog(
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                     model="mock-deterministic",
                     purpose=purpose,
                     prompt_hash=prompt_hash,
@@ -630,7 +631,7 @@ class LLMClient:
                 latency = (time.perf_counter() - start_time) * 1000
                 self._record_log(
                     LLMRequestLog(
-                        timestamp=datetime.now(timezone.utc).isoformat(),
+                        timestamp=datetime.now(UTC).isoformat(),
                         model=chosen_model,
                         purpose=purpose,
                         prompt_hash=prompt_hash,
@@ -674,7 +675,7 @@ class LLMClient:
         latency = (time.perf_counter() - start_time) * 1000
         self._record_log(
             LLMRequestLog(
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 model=chosen_model,
                 purpose=purpose,
                 prompt_hash=prompt_hash,
@@ -723,7 +724,7 @@ class LLMClient:
                 yield token
             self._record_log(
                 LLMRequestLog(
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                     model=chosen_model,
                     purpose=purpose,
                     prompt_hash=prompt_hash,
@@ -752,7 +753,7 @@ class LLMClient:
                 time.sleep(0.015)
             self._record_log(
                 LLMRequestLog(
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                     model="mock-deterministic",
                     purpose=purpose,
                     prompt_hash=prompt_hash,
@@ -796,7 +797,7 @@ class LLMClient:
                     self._cache_set(prompt_hash, full_text)
                 self._record_log(
                     LLMRequestLog(
-                        timestamp=datetime.now(timezone.utc).isoformat(),
+                        timestamp=datetime.now(UTC).isoformat(),
                         model=chosen_model,
                         purpose=purpose,
                         prompt_hash=prompt_hash,
