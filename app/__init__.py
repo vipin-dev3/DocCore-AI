@@ -1,0 +1,1 @@
+"""DocuCore AI application package."""

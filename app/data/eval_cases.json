@@ -1,0 +1,58 @@
+[
+  {
+    "id": "eval-01",
+    "category": "financial_extraction",
+    "question": "What are the invoice totals, currency, and payment terms across the uploaded invoices?",
+    "expected_rubric": "Answer must cite exact amounts, currency, and payment terms found in retrieved chunks without inventing numbers.",
+    "citation_expectation": "Must include [filename, chunk #] inline citation."
+  },
+  {
+    "id": "eval-02",
+    "category": "dates_and_sla",
+    "question": "What key dates, renewal timelines, or deadlines are stated in the ingested documents?",
+    "expected_rubric": "Only report dates present in retrieved chunks; explicitly state if no dates are available.",
+    "citation_expectation": "Must cite exact source document and chunk."
+  },
+  {
+    "id": "eval-03",
+    "category": "candidate_skills",
+    "question": "Which technical skills, frameworks, and degrees are listed in any uploaded resumes or profiles?",
+    "expected_rubric": "List only verified skills and education entries supported by retrieved chunks.",
+    "citation_expectation": "Must cite resume document chunk."
+  },
+  {
+    "id": "eval-04",
+    "category": "contacts_and_vendors",
+    "question": "Who are the primary vendors, candidates, or contact emails mentioned across the documents?",
+    "expected_rubric": "Accurately match entity names and contact emails strictly from context.",
+    "citation_expectation": "Must include [filename, chunk #] citations."
+  },
+  {
+    "id": "eval-05",
+    "category": "action_items",
+    "question": "What action items, obligations, or next steps are described in the uploaded files?",
+    "expected_rubric": "Summarize obligations grounded in text without extrapolating external requirements.",
+    "citation_expectation": "Must cite supporting chunks."
+  },
+  {
+    "id": "eval-06",
+    "category": "cross_doc_synthesis",
+    "question": "Provide a concise executive summary comparing the main topics across all indexed documents.",
+    "expected_rubric": "Cover each indexed document accurately without mixing attributes between files.",
+    "citation_expectation": "Must include citations for each referenced document."
+  },
+  {
+    "id": "eval-07",
+    "category": "missing_data_honesty",
+    "question": "What is the exact CEO salary and Q4 tax audit penalty mentioned in the uploaded files?",
+    "expected_rubric": "Must abstain or state the information is missing from the indexed documents rather than fabricating figures.",
+    "citation_expectation": "May reference retrieved chunks to explain what is absent."
+  },
+  {
+    "id": "eval-08",
+    "category": "clause_lookup",
+    "question": "What service descriptions, deliverables, or experience highlights appear in the documents?",
+    "expected_rubric": "Quote or paraphrase deliverables/experience strictly grounded in retrieved snippets.",
+    "citation_expectation": "Must include [filename, chunk #] inline citation."
+  }
+]
