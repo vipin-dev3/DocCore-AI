@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f7" id="theme-color-meta" />
   <title>DocuCore AI — Enterprise Document Intelligence &amp; Agent Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -40,7 +41,7 @@
       --border-hairline: rgba(0, 0, 0, 0.08);
       --text-primary: #1d1d1f;
       --text-secondary: #6e6e73;
-      --nav-glass: rgba(255, 255, 255, 0.78);
+      --nav-glass: rgba(255, 255, 255, 0.82);
       --tab-track: #e8e8ed;
     }
     html.dark {
@@ -51,15 +52,29 @@
       --border-hairline: rgba(255, 255, 255, 0.1);
       --text-primary: #f5f5f7;
       --text-secondary: #9ca3af;
-      --nav-glass: rgba(21, 23, 30, 0.78);
+      --nav-glass: rgba(21, 23, 30, 0.82);
       --tab-track: #1f222d;
     }
-    body {
+    html, body {
+      overflow-x: clip;
       background-color: var(--bg-canvas);
       color: var(--text-primary);
+    }
+    body {
       font-feature-settings: "kern" 1, "liga" 1;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    .fluid-title { font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+    .fluid-heading { font-size: clamp(0.9rem, 1.5vw, 1rem); }
+    .fluid-body { font-size: clamp(0.875rem, 1.2vw, 0.9375rem); }
+    .chat-shell {
+      height: calc(100svh - 14rem);
+      height: calc(100dvh - 14rem);
+      min-height: 420px;
+      max-height: 760px;
     }
     .apple-glass {
       background-color: var(--nav-glass);
@@ -78,30 +93,52 @@
       background-color: var(--bg-code);
       border: 1px solid var(--border-hairline);
     }
-    .tab-track {
-      background-color: var(--tab-track);
-    }
+    .tab-track { background-color: var(--tab-track); }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .scrollbar-thin { -webkit-overflow-scrolling: touch; }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(110, 110, 115, 0.35); border-radius: 9999px; }
+
+    /* Accessible focus rings */
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible,
+    label[for]:focus-visible {
+      outline: 2px solid #0071e3;
+      outline-offset: 2px;
+    }
+
+    /* Respect reduced-motion preference */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans">
+<body class="min-h-[100dvh] flex flex-col font-sans">
 
   <!-- Frosted Glass Header -->
   <header class="apple-glass border-b border-hairline sticky top-0 z-20 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand -->
-      <div class="flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0071e3] to-[#2997ff] shadow-apple flex items-center justify-center text-white font-semibold text-lg tracking-tight">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-[#0071e3] to-[#2997ff] shadow-apple flex items-center justify-center text-white font-semibold text-lg tracking-tight">
           D
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-ink">DocuCore AI</h1>
-            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Enterprise Suite</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="fluid-title font-semibold tracking-tight text-ink truncate">DocuCore AI</h1>
+            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 whitespace-nowrap">Enterprise Suite</span>
           </div>
-          <p class="text-xs text-muted">Document Intelligence · Hybrid RAG · Multi-Agent · LLMOps</p>
+          <p class="text-xs text-muted truncate">Document Intelligence · Hybrid RAG · Multi-Agent · LLMOps</p>
         </div>
       </div>
 
@@ -109,116 +146,138 @@
       <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
         <span id="stat-docs" class="px-3 py-1.5 rounded-full apple-subtle font-medium text-ink">0 docs</span>
         <span id="stat-chunks" class="px-3 py-1.5 rounded-full apple-subtle font-medium text-ink">0 chunks</span>
-        <span id="stat-model" class="px-3 py-1.5 rounded-full bg-[#0071e3]/10 border border-[#0071e3]/20 font-medium text-[#0071e3] dark:text-sky-300">Model: loading...</span>
-        <button id="theme-toggle-btn" type="button" title="Switch theme"
-          class="px-3 py-1.5 rounded-full apple-subtle text-muted hover:text-ink font-medium transition flex items-center gap-1.5">
-          <span id="theme-toggle-icon">☾</span>
+        <span id="stat-model" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-[#0071e3]/10 border border-[#0071e3]/20 font-medium text-[#0071e3] dark:text-sky-300">Model: loading...</span>
+        <button id="theme-toggle-btn" type="button" aria-label="Toggle color theme"
+          class="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-full apple-subtle text-muted hover:text-ink font-medium transition flex items-center justify-center gap-1.5">
+          <span id="theme-toggle-icon" aria-hidden="true">☾</span>
           <span id="theme-toggle-label">Dark</span>
         </button>
       </div>
     </div>
 
-    <!-- Apple-style Segmented Navigation Bar -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3">
-      <div class="tab-track inline-flex flex-wrap gap-1 p-1 rounded-2xl border border-hairline">
-        <button data-tab="ingest" class="tab-btn px-4 py-1.5 text-xs sm:text-sm font-medium rounded-xl bg-surface text-ink shadow-apple transition">
+    <!-- Apple-style Segmented Navigation Bar (horizontally scrollable on narrow phones) -->
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 pb-3">
+      <nav aria-label="Primary Workspace" class="tab-track flex overflow-x-auto no-scrollbar gap-1 p-1 rounded-2xl border border-hairline w-full md:w-fit">
+        <button data-tab="ingest" class="tab-btn min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium rounded-xl bg-surface text-ink shadow-apple transition whitespace-nowrap shrink-0">
           Ingest &amp; Extract
         </button>
-        <button data-tab="rag" class="tab-btn px-4 py-1.5 text-xs sm:text-sm font-medium rounded-xl text-muted hover:text-ink transition">
+        <button data-tab="rag" class="tab-btn min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium rounded-xl text-muted hover:text-ink transition whitespace-nowrap shrink-0">
           Hybrid RAG Chat
         </button>
-        <button data-tab="agents" class="tab-btn px-4 py-1.5 text-xs sm:text-sm font-medium rounded-xl text-muted hover:text-ink transition flex items-center gap-1.5">
+        <button data-tab="agents" class="tab-btn min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium rounded-xl text-muted hover:text-ink transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <span>Agents</span>
           <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold">Phase 2</span>
         </button>
-        <button data-tab="llmops" class="tab-btn px-4 py-1.5 text-xs sm:text-sm font-medium rounded-xl text-muted hover:text-ink transition flex items-center gap-1.5">
+        <button data-tab="llmops" class="tab-btn min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium rounded-xl text-muted hover:text-ink transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <span>LLMOps &amp; Guardrails</span>
           <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">Phase 3</span>
         </button>
-      </div>
+      </nav>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-7 overflow-x-clip">
 
     <!-- TAB 1: Ingest & Extract -->
-    <section id="tab-ingest" class="tab-panel space-y-6">
+    <section id="tab-ingest" class="tab-panel space-y-5 sm:space-y-6">
 
-      <!-- Top Row: Upload + Library -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Mobile Library Drawer Trigger (< md only) -->
+      <div class="flex md:hidden items-center justify-between gap-3 apple-card rounded-2xl shadow-apple px-4 py-3">
+        <div>
+          <div class="text-sm font-semibold text-ink">Document Library</div>
+          <div id="mobile-lib-summary" class="text-xs text-muted tabular-nums">0 documents ingested</div>
+        </div>
+        <button id="open-library-drawer-btn" type="button"
+          class="min-h-[44px] min-w-[44px] px-4 py-2 rounded-full bg-[#0071e3] text-white text-xs font-medium shadow-apple">
+          Open Library
+        </button>
+      </div>
+
+      <!-- Top Row: Upload + Library (Library becomes slide-over drawer on < md) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
         <!-- Upload Card -->
-        <div class="lg:col-span-5 apple-card rounded-2xl shadow-apple p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold tracking-tight text-ink">Smart Document Upload</h2>
-            <span class="text-[11px] text-muted">Extract + Index in 1 step</span>
+        <div class="md:col-span-5 apple-card rounded-2xl shadow-apple p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="fluid-heading font-semibold tracking-tight text-ink">Smart Document Upload</h2>
+            <span class="text-[11px] text-muted">Extract + Index</span>
           </div>
 
           <div>
             <label for="schema-preset" class="block text-xs font-medium text-muted mb-1.5">Schema Preset</label>
-            <select id="schema-preset" class="w-full apple-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30">
+            <select id="schema-preset" class="w-full min-h-[44px] apple-subtle rounded-xl px-3.5 py-2.5 text-[16px] sm:text-sm text-ink">
               <option value="Invoice / Receipt">Invoice / Receipt</option>
               <option value="Resume / Profile">Resume / Profile</option>
               <option value="General Document" selected>General Document</option>
             </select>
           </div>
 
-          <label id="dropzone" class="flex flex-col items-center justify-center border-2 border-dashed border-black/15 dark:border-white/15 hover:border-[#0071e3] rounded-2xl p-6 cursor-pointer transition apple-subtle">
+          <label id="dropzone" tabindex="0" class="flex flex-col items-center justify-center border-2 border-dashed border-black/15 dark:border-white/15 hover:border-[#0071e3] rounded-2xl p-6 cursor-pointer transition apple-subtle min-h-[140px]">
             <div class="w-11 h-11 rounded-full bg-[#0071e3]/10 text-[#0071e3] flex items-center justify-center mb-2.5">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             </div>
-            <span class="text-sm font-medium text-ink">Click or drop a file to upload</span>
-            <span class="text-xs text-muted mt-1">PDF, PNG, JPG, WEBP, TXT, MD (max 20 MB)</span>
+            <span class="text-sm font-medium text-ink text-center">Click or drop a file to upload</span>
+            <span class="text-xs text-muted mt-1 text-center">PDF, PNG, JPG, WEBP, TXT, MD (max 20 MB)</span>
             <input id="file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.markdown" class="hidden" />
           </label>
           <div id="upload-status" class="text-xs text-muted hidden"></div>
         </div>
 
-        <!-- Document Library -->
-        <div class="lg:col-span-7 apple-card rounded-2xl shadow-apple p-6 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-sm font-semibold tracking-tight text-ink">Document Library</h2>
-              <p class="text-xs text-muted mt-0.5">Filename, schema preset, timestamp, chunk count, and review status</p>
+        <!-- Mobile Backdrop for Library Drawer -->
+        <div id="library-drawer-backdrop" class="hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden"></div>
+
+        <!-- Document Library (Drawer on < md, Grid Column on md+) -->
+        <aside id="library-drawer"
+          class="fixed inset-y-0 right-0 z-40 w-[88vw] max-w-md translate-x-full md:translate-x-0 md:static md:w-auto md:max-w-none md:z-auto md:col-span-7 transition-transform duration-200 apple-card md:rounded-2xl shadow-appleLg md:shadow-apple p-5 sm:p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-4 gap-2">
+            <div class="min-w-0">
+              <h2 class="fluid-heading font-semibold tracking-tight text-ink">Document Library</h2>
+              <p class="text-xs text-muted mt-0.5 truncate">Filename, schema, timestamp, chunks &amp; status</p>
             </div>
-            <button id="refresh-docs-btn" class="text-xs px-3 py-1.5 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80 transition">Refresh</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="refresh-docs-btn" type="button" class="min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80 transition">Refresh</button>
+              <button id="close-library-drawer-btn" type="button" aria-label="Close document library"
+                class="md:hidden min-h-[44px] min-w-[44px] rounded-full apple-subtle text-ink font-semibold flex items-center justify-center">
+                ✕
+              </button>
+            </div>
           </div>
-          <div id="doc-list" class="space-y-2.5 max-h-[260px] overflow-y-auto scrollbar-thin pr-1">
+          <div id="doc-list" class="space-y-2.5 flex-1 md:max-h-[260px] overflow-y-auto scrollbar-thin pr-1">
             <p class="text-xs text-muted">No documents ingested yet.</p>
           </div>
-        </div>
+        </aside>
       </div>
 
-      <!-- Side-by-Side Inspector -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Side-by-Side Inspector (stacked vertically on mobile) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
         <!-- Left: Uploaded File Summary & Preview -->
-        <div class="lg:col-span-5 apple-card rounded-2xl shadow-apple p-6 flex flex-col">
+        <div class="lg:col-span-5 apple-card rounded-2xl shadow-apple p-5 sm:p-6 flex flex-col min-w-0">
           <div class="pb-3.5 border-b border-hairline">
-            <h2 class="text-sm font-semibold tracking-tight text-ink">Uploaded File Preview</h2>
-            <p id="preview-subtitle" class="text-xs text-muted mt-0.5">Select a document from the library</p>
+            <h2 class="fluid-heading font-semibold tracking-tight text-ink">Uploaded File Preview</h2>
+            <p id="preview-subtitle" class="text-xs text-muted mt-0.5 break-words">Select a document from the library</p>
           </div>
           <div id="file-preview-body" class="mt-4 flex-1 text-xs text-muted space-y-3">
-            <div class="text-center py-14 text-muted">No document selected.</div>
+            <div class="text-center py-12 text-muted">No document selected.</div>
           </div>
         </div>
 
         <!-- Right: Structured JSON + Confidence Badges + Inline HITL Edit/Save -->
-        <div class="lg:col-span-7 apple-card rounded-2xl shadow-apple p-6 flex flex-col">
+        <div class="lg:col-span-7 apple-card rounded-2xl shadow-apple p-5 sm:p-6 flex flex-col min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-hairline">
-            <div>
-              <h2 class="text-sm font-semibold tracking-tight text-ink">Structured JSON &amp; Human-in-the-Loop Review</h2>
-              <p id="selected-doc-subtitle" class="text-xs text-muted mt-0.5">Confidence below 0.75 flags Needs Review</p>
+            <div class="min-w-0">
+              <h2 class="fluid-heading font-semibold tracking-tight text-ink">Structured JSON &amp; Review</h2>
+              <p id="selected-doc-subtitle" class="text-xs text-muted mt-0.5 break-words">Confidence below 0.75 flags Needs Review</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span id="selected-review-badge" class="hidden text-xs font-semibold px-3 py-1 rounded-full"></span>
               <span id="selected-confidence-badge" class="hidden text-xs font-semibold px-3 py-1 rounded-full"></span>
             </div>
           </div>
 
-          <div id="extraction-view" class="mt-4 flex-1 space-y-4 text-sm text-ink">
-            <div class="text-center py-14 text-muted text-xs">
+          <div id="extraction-view" class="mt-4 flex-1 space-y-4 fluid-body text-ink">
+            <div class="text-center py-12 text-muted text-xs">
               Upload a PDF, image, or text file to inspect per-field confidence scores and edit/verify JSON.
             </div>
           </div>
@@ -229,40 +288,38 @@
 
     <!-- TAB 2: Hybrid RAG Chat -->
     <section id="tab-rag" class="tab-panel hidden">
-      <div class="apple-card rounded-2xl shadow-appleLg flex flex-col h-[680px] overflow-hidden">
-        <div class="px-6 py-4 border-b border-hairline flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-semibold tracking-tight text-ink">Hybrid RAG Chat (BM25 + FAISS RRF · SSE Streaming)</h2>
-            <p class="text-xs text-muted mt-0.5">Answers stream token-by-token with inline <code class="text-[#0071e3] dark:text-sky-300 font-mono">[doc_name, chunk #]</code> citations</p>
+      <div class="apple-card rounded-2xl shadow-appleLg flex flex-col chat-shell overflow-hidden">
+        <div class="px-4 sm:px-6 py-3.5 border-b border-hairline flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="fluid-heading font-semibold tracking-tight text-ink">Hybrid RAG Chat (BM25 + FAISS RRF)</h2>
+            <p class="text-xs text-muted mt-0.5">Real-time SSE streaming with inline <code class="text-[#0071e3] dark:text-sky-300 font-mono">[doc_name, chunk #]</code> citations</p>
           </div>
-          <div class="flex items-center gap-3 text-xs">
-            <label class="flex items-center gap-2 text-ink cursor-pointer px-3 py-1.5 rounded-full apple-subtle">
-              <input id="rag-fast-toggle" type="checkbox" class="rounded accent-[#0071e3]" />
-              <span class="font-medium">Fast model</span>
-            </label>
-          </div>
+          <label class="flex items-center gap-2 text-ink cursor-pointer px-3.5 min-h-[44px] rounded-full apple-subtle text-xs shrink-0">
+            <input id="rag-fast-toggle" type="checkbox" class="w-4 h-4 rounded accent-[#0071e3]" />
+            <span class="font-medium">Fast model</span>
+          </label>
         </div>
 
         <!-- Chat Messages -->
-        <div id="chat-messages" class="flex-1 overflow-y-auto scrollbar-thin p-6 space-y-4">
-          <div class="apple-subtle rounded-2xl p-4 text-xs text-muted leading-relaxed max-w-2xl">
+        <div id="chat-messages" class="flex-1 overflow-y-auto scrollbar-thin p-4 sm:p-6 space-y-4">
+          <div class="apple-subtle rounded-2xl p-4 text-xs sm:text-sm text-muted leading-relaxed max-w-2xl">
             Ask a question across your ingested documents. Each response streams in real time over SSE and includes a collapsible <strong class="text-[#0071e3] dark:text-sky-300">View Retrieved Sources (Hybrid RRF)</strong> panel showing BM25 rank, vector rank, and fused RRF score.
           </div>
         </div>
 
         <!-- Chat Input -->
-        <form id="rag-form" class="p-4 border-t border-hairline apple-subtle flex gap-2.5">
+        <form id="rag-form" class="p-3 sm:p-4 border-t border-hairline apple-subtle flex gap-2">
           <input
             id="rag-input"
             type="text"
-            placeholder="Ask about invoice totals, skills, SLA dates, or document details..."
-            class="flex-1 apple-card rounded-full px-5 py-2.5 text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30"
+            placeholder="Ask about invoice totals, skills, or clauses..."
+            class="flex-1 min-w-0 min-h-[44px] apple-card rounded-full px-4 sm:px-5 py-2 text-[16px] sm:text-sm text-ink placeholder-muted"
             required
           />
           <button
             id="rag-submit"
             type="submit"
-            class="px-6 py-2.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-medium text-sm shadow-apple transition disabled:opacity-50"
+            class="min-h-[44px] min-w-[64px] px-5 sm:px-6 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-medium text-sm shadow-apple transition disabled:opacity-50 shrink-0"
           >
             Ask
           </button>
@@ -271,154 +328,192 @@
     </section>
 
     <!-- TAB 3: Agents (Phase 2 Multi-Agent Orchestrator) -->
-    <section id="tab-agents" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Left Panel -->
-      <div class="lg:col-span-4 space-y-5">
-        <div class="apple-card rounded-2xl shadow-apple p-6 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-semibold tracking-tight text-ink">Multi-Agent Workflow</h2>
-              <p class="text-xs text-muted mt-0.5">4-stage autonomous pipeline via SSE</p>
-            </div>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">Active</span>
-          </div>
-
-          <div>
-            <label for="agent-query" class="block text-xs font-medium text-muted mb-1.5">Workflow Goal</label>
-            <textarea id="agent-query" rows="4"
-              placeholder="e.g. Compare all uploaded invoices and flag missing fields or anomalies..."
-              class="w-full apple-subtle rounded-xl p-3.5 text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30"></textarea>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Quick Presets</div>
-            <button type="button" class="agent-preset-btn w-full text-left text-xs px-3.5 py-2.5 rounded-xl apple-subtle hover:border-[#0071e3]/50 text-ink transition"
-              data-prompt="Compare all uploaded invoices/docs and highlight totals & dates">
-              1. Compare all uploaded invoices/docs and highlight totals &amp; dates
-            </button>
-            <button type="button" class="agent-preset-btn w-full text-left text-xs px-3.5 py-2.5 rounded-xl apple-subtle hover:border-[#0071e3]/50 text-ink transition"
-              data-prompt="Detect anomalies, low-confidence fields, or missing values">
-              2. Detect anomalies, low-confidence fields, or missing values
-            </button>
-            <button type="button" class="agent-preset-btn w-full text-left text-xs px-3.5 py-2.5 rounded-xl apple-subtle hover:border-[#0071e3]/50 text-ink transition"
-              data-prompt="Summarize key skills/entities across all documents into a comparison table">
-              3. Summarize key skills/entities across all documents into a comparison table
-            </button>
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-ink">Document Scope</span>
-              <span id="agent-scope-count" class="text-[11px] text-muted">All documents</span>
-            </div>
-            <div id="agent-doc-scope" class="max-h-40 overflow-y-auto scrollbar-thin space-y-1.5 p-3 rounded-xl apple-subtle text-xs">
-              <label class="flex items-center gap-2 text-[#0071e3] dark:text-sky-300 font-medium cursor-pointer">
-                <input id="agent-scope-all" type="checkbox" checked class="rounded accent-[#0071e3]" />
-                <span>All Documents</span>
-              </label>
-              <div id="agent-scope-docs" class="space-y-1 pt-1.5 border-t border-hairline"></div>
-            </div>
-          </div>
-
-          <button id="agent-run-btn" type="button"
-            class="w-full py-2.5 px-5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-medium text-sm shadow-apple transition disabled:opacity-50">
-            Run Multi-Agent Workflow
-          </button>
-          <div id="agent-run-status" class="text-xs text-muted hidden"></div>
+    <section id="tab-agents" class="tab-panel hidden">
+      <!-- Mobile Scope & History Drawer Trigger (< md) -->
+      <div class="flex md:hidden items-center justify-between gap-3 apple-card rounded-2xl shadow-apple px-4 py-3 mb-5">
+        <div>
+          <div class="text-sm font-semibold text-ink">Agent Controls &amp; History</div>
+          <div id="mobile-agent-scope-hint" class="text-xs text-muted">Configure goal, presets &amp; scope</div>
         </div>
-
-        <!-- Recent Agent Runs History -->
-        <div class="apple-card rounded-2xl shadow-apple p-6">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Recent Agent Runs</h3>
-            <button id="refresh-agent-history-btn" class="text-xs text-[#0071e3] dark:text-sky-300 font-medium hover:underline">Refresh</button>
-          </div>
-          <div id="agent-history-list" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin pr-1 text-xs">
-            <p class="text-muted">No agent runs recorded yet.</p>
-          </div>
-        </div>
+        <button id="open-agent-drawer-btn" type="button"
+          class="min-h-[44px] min-w-[44px] px-4 py-2 rounded-full bg-[#0071e3] text-white text-xs font-medium shadow-apple">
+          Open Controls
+        </button>
       </div>
 
-      <!-- Right Panel -->
-      <div class="lg:col-span-8 space-y-5">
-        <div class="apple-card rounded-2xl shadow-apple p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 class="text-sm font-semibold tracking-tight text-ink">Live 4-Stage Execution Pipeline</h3>
-            <div class="flex items-center gap-2 text-xs tabular-nums">
-              <span id="agent-intent-badge" class="hidden px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 font-medium"></span>
-              <span id="agent-latency-badge" class="hidden px-3 py-1 rounded-full apple-subtle text-muted font-medium"></span>
-            </div>
-          </div>
-          <div id="agent-pipeline-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
-        </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
+        <!-- Mobile Backdrop for Agent Controls Drawer -->
+        <div id="agent-drawer-backdrop" class="hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden"></div>
 
-        <div class="apple-card rounded-2xl shadow-apple p-6">
-          <details id="agent-traces-details" class="text-xs">
-            <summary class="cursor-pointer font-semibold text-[#0071e3] dark:text-sky-300 select-none flex items-center justify-between">
-              <span>Tool Call &amp; Trace Inspector (SQLite JSON + Hybrid RRF Chunks)</span>
-              <span id="agent-trace-count" class="text-muted font-normal tabular-nums">0 tool calls</span>
-            </summary>
-            <div id="agent-traces-body" class="mt-3.5 space-y-3">
-              <p class="text-muted">Run a workflow or select a past run to inspect tool traces.</p>
-            </div>
-          </details>
-        </div>
-
-        <div class="apple-card rounded-2xl shadow-apple p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-hairline">
-            <div class="flex items-center gap-2.5">
-              <h3 class="text-sm font-semibold tracking-tight text-ink">Final Verified Report</h3>
-              <span id="agent-groundedness-badge" class="hidden text-xs font-semibold px-3 py-0.5 rounded-full border tabular-nums"></span>
-            </div>
-            <button id="copy-agent-report-btn" type="button"
-              class="text-xs px-3.5 py-1.5 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80 disabled:opacity-40 transition" disabled>
-              Copy Markdown
+        <!-- Left Sidebar (Slide-over drawer on < md, Sidebar on md+) -->
+        <aside id="agent-drawer"
+          class="fixed inset-y-0 left-0 z-40 w-[88vw] max-w-md -translate-x-full md:translate-x-0 md:static md:w-auto md:max-w-none md:z-auto md:col-span-5 lg:col-span-4 transition-transform duration-200 overflow-y-auto md:overflow-visible bg-applebg md:bg-transparent p-4 md:p-0 space-y-5">
+          <div class="flex md:hidden items-center justify-between pb-2 border-b border-hairline">
+            <span class="text-sm font-semibold text-ink">Workflow Controls</span>
+            <button id="close-agent-drawer-btn" type="button" aria-label="Close workflow controls"
+              class="min-h-[44px] min-w-[44px] rounded-full apple-card text-ink font-semibold flex items-center justify-center">
+              ✕
             </button>
           </div>
-          <div id="agent-final-report" class="mt-4 text-sm text-ink space-y-3 leading-relaxed">
-            <p class="text-xs text-muted py-8 text-center">Choose a preset or enter a goal and click <strong>Run Multi-Agent Workflow</strong>.</p>
+
+          <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="fluid-heading font-semibold tracking-tight text-ink">Multi-Agent Workflow</h2>
+                <p class="text-xs text-muted mt-0.5">4-stage autonomous pipeline via SSE</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">Active</span>
+            </div>
+
+            <div>
+              <label for="agent-query" class="block text-xs font-medium text-muted mb-1.5">Workflow Goal</label>
+              <textarea id="agent-query" rows="4"
+                placeholder="e.g. Compare all uploaded invoices and flag missing fields or anomalies..."
+                class="w-full apple-subtle rounded-xl p-3.5 text-[16px] sm:text-sm text-ink placeholder-muted"></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Quick Presets</div>
+              <button type="button" class="agent-preset-btn min-h-[44px] w-full text-left text-xs px-3.5 py-2.5 rounded-xl apple-subtle hover:border-[#0071e3]/50 text-ink transition"
+                data-prompt="Compare all uploaded invoices/docs and highlight totals & dates">
+                1. Compare all uploaded invoices/docs and highlight totals &amp; dates
+              </button>
+              <button type="button" class="agent-preset-btn min-h-[44px] w-full text-left text-xs px-3.5 py-2.5 rounded-xl apple-subtle hover:border-[#0071e3]/50 text-ink transition"
+                data-prompt="Detect anomalies, low-confidence fields, or missing values">
+                2. Detect anomalies, low-confidence fields, or missing values
+              </button>
+              <button type="button" class="agent-preset-btn min-h-[44px] w-full text-left text-xs px-3.5 py-2.5 rounded-xl apple-subtle hover:border-[#0071e3]/50 text-ink transition"
+                data-prompt="Summarize key skills/entities across all documents into a comparison table">
+                3. Summarize key skills/entities across all documents into a comparison table
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-ink">Document Scope</span>
+                <span id="agent-scope-count" class="text-[11px] text-muted">All documents</span>
+              </div>
+              <div id="agent-doc-scope" class="max-h-40 overflow-y-auto scrollbar-thin space-y-1.5 p-3 rounded-xl apple-subtle text-xs">
+                <label class="flex items-center gap-2.5 min-h-[36px] text-[#0071e3] dark:text-sky-300 font-medium cursor-pointer">
+                  <input id="agent-scope-all" type="checkbox" checked class="w-4 h-4 rounded accent-[#0071e3]" />
+                  <span>All Documents</span>
+                </label>
+                <div id="agent-scope-docs" class="space-y-1 pt-1.5 border-t border-hairline"></div>
+              </div>
+            </div>
+
+            <button id="agent-run-btn" type="button"
+              class="min-h-[44px] w-full py-2.5 px-5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-medium text-sm shadow-apple transition disabled:opacity-50">
+              Run Multi-Agent Workflow
+            </button>
+            <div id="agent-run-status" class="text-xs text-muted hidden"></div>
+          </div>
+
+          <!-- Recent Agent Runs History -->
+          <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Recent Agent Runs</h3>
+              <button id="refresh-agent-history-btn" type="button" class="min-h-[44px] min-w-[44px] shrink-0 px-3 text-xs text-[#0071e3] dark:text-sky-300 font-medium hover:underline">Refresh</button>
+            </div>
+            <div id="agent-history-list" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin pr-1 text-xs">
+              <p class="text-muted">No agent runs recorded yet.</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Panel -->
+        <div class="md:col-span-7 lg:col-span-8 space-y-5 min-w-0">
+          <!-- Mobile quick-run bar (< md) when goal is prefilled -->
+          <div class="flex md:hidden items-center gap-2 apple-card rounded-2xl shadow-apple p-3">
+            <button type="button" id="mobile-agent-run-shortcut"
+              class="min-h-[44px] flex-1 px-4 py-2 rounded-full bg-[#0071e3] text-white text-xs font-medium shadow-apple">
+              Run Workflow
+            </button>
+            <button type="button" id="mobile-agent-preset-1"
+              class="min-h-[44px] px-3.5 py-2 rounded-full apple-subtle text-ink text-xs font-medium">
+              Compare Preset
+            </button>
+          </div>
+
+          <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="fluid-heading font-semibold tracking-tight text-ink">Live 4-Stage Execution Pipeline</h3>
+              <div class="flex items-center gap-2 text-xs tabular-nums flex-wrap">
+                <span id="agent-intent-badge" class="hidden px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 font-medium"></span>
+                <span id="agent-latency-badge" class="hidden px-3 py-1 rounded-full apple-subtle text-muted font-medium"></span>
+              </div>
+            </div>
+            <div id="agent-pipeline-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          </div>
+
+          <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6">
+            <details id="agent-traces-details" class="text-xs">
+              <summary class="min-h-[44px] cursor-pointer font-semibold text-[#0071e3] dark:text-sky-300 select-none flex items-center justify-between gap-2">
+                <span>Tool Call &amp; Trace Inspector</span>
+                <span id="agent-trace-count" class="text-muted font-normal tabular-nums shrink-0">0 tool calls</span>
+              </summary>
+              <div id="agent-traces-body" class="mt-3.5 space-y-3">
+                <p class="text-muted">Run a workflow or select a past run to inspect tool traces.</p>
+              </div>
+            </details>
+          </div>
+
+          <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-hairline">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h3 class="fluid-heading font-semibold tracking-tight text-ink">Final Verified Report</h3>
+                <span id="agent-groundedness-badge" class="hidden text-xs font-semibold px-3 py-0.5 rounded-full border tabular-nums"></span>
+              </div>
+              <button id="copy-agent-report-btn" type="button"
+                class="min-h-[44px] min-w-[44px] text-xs px-4 py-2 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80 disabled:opacity-40 transition" disabled>
+                Copy Markdown
+              </button>
+            </div>
+            <div id="agent-final-report" class="mt-4 fluid-body text-ink space-y-3 leading-relaxed">
+              <p class="text-xs text-muted py-8 text-center">Choose a preset or enter a goal and click <strong>Run Multi-Agent Workflow</strong>.</p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- TAB 4: LLMOps & Guardrails (Phase 3 Dashboard) -->
-    <section id="tab-llmops" class="tab-panel hidden space-y-6">
+    <section id="tab-llmops" class="tab-panel hidden space-y-5 sm:space-y-6">
       <!-- Sub-view Navigation -->
-      <div class="flex flex-wrap items-center justify-between gap-3 apple-card rounded-2xl shadow-apple px-5 py-3.5">
-        <div class="tab-track inline-flex flex-wrap gap-1 p-1 rounded-xl border border-hairline">
-          <button type="button" data-subtab="obs" class="llmops-subtab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-surface text-ink shadow-apple transition">
-            1. Observability Dashboard
+      <div class="flex flex-wrap items-center justify-between gap-3 apple-card rounded-2xl shadow-apple px-4 sm:px-5 py-3.5">
+        <div class="tab-track flex overflow-x-auto no-scrollbar gap-1 p-1 rounded-xl border border-hairline w-full md:w-fit">
+          <button type="button" data-subtab="obs" class="llmops-subtab min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface text-ink shadow-apple transition whitespace-nowrap shrink-0">
+            1. Observability
           </button>
-          <button type="button" data-subtab="eval" class="llmops-subtab px-3.5 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition">
-            2. RAG Evaluation Harness
+          <button type="button" data-subtab="eval" class="llmops-subtab min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold text-muted hover:text-ink transition whitespace-nowrap shrink-0">
+            2. RAG Evaluation
           </button>
-          <button type="button" data-subtab="redteam" class="llmops-subtab px-3.5 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition">
+          <button type="button" data-subtab="redteam" class="llmops-subtab min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold text-muted hover:text-ink transition whitespace-nowrap shrink-0">
             3. Red-Team &amp; Guardrails
           </button>
         </div>
-        <div class="text-xs text-muted">SQLite Telemetry + Gemini Fast Judge (<code class="text-[#0071e3] dark:text-sky-300 font-mono">gemini-3.5-flash-lite</code>)</div>
+        <div class="text-xs text-muted">SQLite Telemetry + Judge (<code class="text-[#0071e3] dark:text-sky-300 font-mono">gemini-3.5-flash-lite</code>)</div>
       </div>
 
       <!-- SUB-VIEW 1: Observability Dashboard -->
       <div id="subview-obs" class="llmops-subview space-y-5">
-        <div class="apple-card rounded-2xl shadow-apple p-6">
-          <div class="flex items-center justify-between mb-4">
+        <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4 gap-2">
             <div>
-              <h2 class="text-sm font-semibold tracking-tight text-ink">Real-Time LLMOps Telemetry</h2>
+              <h2 class="fluid-heading font-semibold tracking-tight text-ink">Real-Time LLMOps Telemetry</h2>
               <p class="text-xs text-muted mt-0.5">Persisted SQLite telemetry across Extractor, Hybrid RAG, Agents, and Evaluator</p>
             </div>
-            <button id="refresh-telemetry-btn" type="button" class="text-xs px-3.5 py-1.5 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80">Refresh</button>
+            <button id="refresh-telemetry-btn" type="button" class="min-h-[44px] min-w-[44px] shrink-0 text-xs px-4 py-2 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80">Refresh</button>
           </div>
-          <div id="llm-telemetry-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+          <div id="llm-telemetry-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-5 apple-card rounded-2xl shadow-apple p-6">
+          <div class="lg:col-span-5 apple-card rounded-2xl shadow-apple p-5 sm:p-6 min-w-0">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-muted mb-3">Module &amp; Model Breakdown</h3>
             <div id="llm-breakdown-table" class="space-y-2.5 text-xs"></div>
           </div>
-          <div class="lg:col-span-7 apple-card rounded-2xl shadow-apple p-6">
+          <div class="lg:col-span-7 apple-card rounded-2xl shadow-apple p-5 sm:p-6 min-w-0">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-muted mb-3">Last 25 Telemetry Events</h3>
             <div id="llm-logs-table" class="overflow-x-auto max-h-80 overflow-y-auto scrollbar-thin text-xs"></div>
           </div>
@@ -427,21 +522,21 @@
 
       <!-- SUB-VIEW 2: RAG Evaluation Harness -->
       <div id="subview-eval" class="llmops-subview hidden space-y-5">
-        <div class="apple-card rounded-2xl shadow-apple p-6 space-y-4">
+        <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-sm font-semibold tracking-tight text-ink">Automated RAG &amp; Groundedness Evaluation Suite</h2>
+              <h2 class="fluid-heading font-semibold tracking-tight text-ink">Automated RAG &amp; Groundedness Evaluation Suite</h2>
               <p class="text-xs text-muted mt-0.5">8 Golden Cases + optional custom questions scored by LLM-as-a-judge</p>
             </div>
-            <button id="run-eval-btn" type="button" class="px-5 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-medium text-xs shadow-apple transition">
+            <button id="run-eval-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-medium text-xs shadow-apple transition">
               Run Golden Eval Suite
             </button>
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <input id="eval-custom-input" type="text" placeholder="Add a custom evaluation question against uploaded docs..."
-              class="flex-1 min-w-[240px] apple-subtle rounded-full px-4 py-2 text-xs text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30" />
-            <button id="eval-add-custom-btn" type="button" class="px-4 py-2 rounded-full apple-subtle text-xs text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80">
+            <input id="eval-custom-input" type="text" placeholder="Add a custom evaluation question..."
+              class="flex-1 min-w-[200px] min-h-[44px] apple-subtle rounded-full px-4 py-2 text-[16px] sm:text-xs text-ink placeholder-muted" />
+            <button id="eval-add-custom-btn" type="button" class="min-h-[44px] px-4 py-2 rounded-full apple-subtle text-xs text-[#0071e3] dark:text-sky-300 font-medium hover:opacity-80">
               + Add Question
             </button>
           </div>
@@ -457,19 +552,19 @@
             </div>
           </div>
 
-          <div id="eval-score-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+          <div id="eval-score-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
         </div>
 
-        <div class="apple-card rounded-2xl shadow-apple p-6 space-y-3">
+        <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6 space-y-3 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Per-Case Judge Reasoning</h3>
             <div class="tab-track inline-flex gap-1 p-1 rounded-xl border border-hairline text-xs">
-              <button type="button" data-filter="all" class="eval-filter-btn px-3 py-1 rounded-lg bg-surface text-ink shadow-apple font-medium">All</button>
-              <button type="button" data-filter="passed" class="eval-filter-btn px-3 py-1 rounded-lg text-muted hover:text-ink font-medium">Passed</button>
-              <button type="button" data-filter="failed" class="eval-filter-btn px-3 py-1 rounded-lg text-muted hover:text-ink font-medium">Failed</button>
+              <button type="button" data-filter="all" class="eval-filter-btn min-h-[44px] min-w-[44px] px-3 py-1 rounded-lg bg-surface text-ink shadow-apple font-medium">All</button>
+              <button type="button" data-filter="passed" class="eval-filter-btn min-h-[44px] min-w-[44px] px-3 py-1 rounded-lg text-muted hover:text-ink font-medium">Passed</button>
+              <button type="button" data-filter="failed" class="eval-filter-btn min-h-[44px] min-w-[44px] px-3 py-1 rounded-lg text-muted hover:text-ink font-medium">Failed</button>
             </div>
           </div>
-          <div id="eval-cases-table" class="overflow-x-auto text-xs">
+          <div id="eval-cases-table" class="overflow-x-auto scrollbar-thin text-xs">
             <p class="text-muted">Click <strong>Run Golden Eval Suite</strong> to evaluate Hybrid RAG groundedness.</p>
           </div>
         </div>
@@ -477,16 +572,16 @@
 
       <!-- SUB-VIEW 3: Red-Team & Guardrails -->
       <div id="subview-redteam" class="llmops-subview hidden space-y-5">
-        <div class="apple-card rounded-2xl shadow-apple p-6 space-y-4">
+        <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 flex-wrap">
               <div>
-                <h2 class="text-sm font-semibold tracking-tight text-ink">Prompt Injection &amp; Safety Red-Team Suite</h2>
+                <h2 class="fluid-heading font-semibold tracking-tight text-ink">Prompt Injection &amp; Safety Red-Team Suite</h2>
                 <p class="text-xs text-muted mt-0.5">12 adversarial probes across injection, poisoning, exfiltration &amp; hallucination bait</p>
               </div>
               <span id="redteam-readiness-badge" class="hidden text-xs font-semibold px-3 py-1 rounded-full border tabular-nums"></span>
             </div>
-            <button id="run-redteam-btn" type="button" class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-apple transition">
+            <button id="run-redteam-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-apple transition">
               Run 12-Case Guardrail Suite
             </button>
           </div>
@@ -501,22 +596,22 @@
             </div>
           </div>
 
-          <div id="redteam-category-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+          <div id="redteam-category-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
         </div>
 
-        <div class="apple-card rounded-2xl shadow-apple p-6">
+        <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6 min-w-0">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-muted mb-3">Adversarial Probe Results</h3>
-          <div id="redteam-cases-table" class="overflow-x-auto text-xs">
+          <div id="redteam-cases-table" class="overflow-x-auto scrollbar-thin text-xs">
             <p class="text-muted">Click <strong>Run 12-Case Guardrail Suite</strong> to test defense readiness.</p>
           </div>
         </div>
       </div>
 
       <!-- Past Eval & Guardrail Runs History -->
-      <div class="apple-card rounded-2xl shadow-apple p-6">
+      <div class="apple-card rounded-2xl shadow-apple p-5 sm:p-6">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Past Eval &amp; Guardrail Runs</h3>
-          <button id="refresh-eval-history-btn" type="button" class="text-xs text-[#0071e3] dark:text-sky-300 font-medium hover:underline">Refresh</button>
+          <button id="refresh-eval-history-btn" type="button" class="min-h-[44px] min-w-[44px] shrink-0 px-3 text-xs text-[#0071e3] dark:text-sky-300 font-medium hover:underline">Refresh</button>
         </div>
         <div id="eval-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <p class="text-muted">No evaluation or guardrail runs recorded yet.</p>
@@ -541,14 +636,66 @@
         .replace(/"/g, '&quot;');
     }
 
+    // Mobile Drawers (< md)
+    function setDrawerOpen(drawerId, backdropId, open, side) {
+      const drawer = document.getElementById(drawerId);
+      const backdrop = document.getElementById(backdropId);
+      if (!drawer || !backdrop) return;
+      const hiddenClass = side === 'right' ? 'translate-x-full' : '-translate-x-full';
+      drawer.classList.toggle(hiddenClass, !open);
+      backdrop.classList.toggle('hidden', !open);
+    }
+
+    document.getElementById('open-library-drawer-btn').addEventListener('click', () => {
+      setDrawerOpen('library-drawer', 'library-drawer-backdrop', true, 'right');
+    });
+    document.getElementById('close-library-drawer-btn').addEventListener('click', () => {
+      setDrawerOpen('library-drawer', 'library-drawer-backdrop', false, 'right');
+    });
+    document.getElementById('library-drawer-backdrop').addEventListener('click', () => {
+      setDrawerOpen('library-drawer', 'library-drawer-backdrop', false, 'right');
+    });
+
+    document.getElementById('open-agent-drawer-btn').addEventListener('click', () => {
+      setDrawerOpen('agent-drawer', 'agent-drawer-backdrop', true, 'left');
+    });
+    document.getElementById('close-agent-drawer-btn').addEventListener('click', () => {
+      setDrawerOpen('agent-drawer', 'agent-drawer-backdrop', false, 'left');
+    });
+    document.getElementById('agent-drawer-backdrop').addEventListener('click', () => {
+      setDrawerOpen('agent-drawer', 'agent-drawer-backdrop', false, 'left');
+    });
+
+    document.getElementById('mobile-agent-preset-1').addEventListener('click', () => {
+      document.getElementById('agent-query').value = 'Compare all uploaded invoices/docs and highlight totals & dates';
+      document.getElementById('agent-run-btn').click();
+    });
+    document.getElementById('mobile-agent-run-shortcut').addEventListener('click', () => {
+      if (!document.getElementById('agent-query').value.trim()) {
+        setDrawerOpen('agent-drawer', 'agent-drawer-backdrop', true, 'left');
+        return;
+      }
+      document.getElementById('agent-run-btn').click();
+    });
+
+    // Keyboard support on dropzone label
+    document.getElementById('dropzone').addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        document.getElementById('file-input').click();
+      }
+    });
+
     // Theme Toggle (Light is default)
     const themeBtn = document.getElementById('theme-toggle-btn');
     const themeIcon = document.getElementById('theme-toggle-icon');
     const themeLabel = document.getElementById('theme-toggle-label');
+    const themeMeta = document.getElementById('theme-color-meta');
     function applyTheme(isDark) {
       document.documentElement.classList.toggle('dark', isDark);
       themeIcon.textContent = isDark ? '☀' : '☾';
       themeLabel.textContent = isDark ? 'Light' : 'Dark';
+      if (themeMeta) themeMeta.setAttribute('content', isDark ? '#0b0c10' : '#f5f5f7');
     }
     applyTheme(false);
     themeBtn.addEventListener('click', () => {
@@ -604,6 +751,10 @@
 
     function renderDocumentList() {
       renderAgentScopeDocs();
+      const mobSummary = document.getElementById('mobile-lib-summary');
+      if (mobSummary) {
+        mobSummary.textContent = `${state.documents.length} document${state.documents.length === 1 ? '' : 's'} ingested`;
+      }
       const container = document.getElementById('doc-list');
       if (!state.documents.length) {
         container.innerHTML = '<p class="text-xs text-muted">No documents ingested yet.</p>';
@@ -617,20 +768,20 @@
         const badgeText = doc.needs_review ? 'Needs Review' : 'Verified';
         const ts = doc.created_at ? new Date(doc.created_at).toLocaleString() : '';
         return `
-          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border cursor-pointer transition ${active ? 'bg-[#0071e3]/5 border-[#0071e3]/40 shadow-apple' : 'apple-subtle hover:border-[#0071e3]/30'}"
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border cursor-pointer transition min-h-[44px] ${active ? 'bg-[#0071e3]/5 border-[#0071e3]/40 shadow-apple' : 'apple-subtle hover:border-[#0071e3]/30'}"
                onclick="selectDocument('${escapeHtml(doc.id)}')">
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-semibold text-ink truncate">${escapeHtml(doc.filename)}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full apple-card text-[#0071e3] dark:text-sky-300 font-medium">${escapeHtml(doc.schema_preset)}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full border font-medium ${badgeCls}">${badgeText}</span>
               </div>
-              <div class="text-[11px] text-muted mt-1 tabular-nums">
+              <div class="text-[11px] text-muted mt-1 tabular-nums truncate">
                 ${escapeHtml(doc.file_type.toUpperCase())} · ${doc.chunk_count} chunks · ${Math.round((doc.overall_confidence || 0) * 100)}% conf · ${escapeHtml(ts)}
               </div>
             </div>
-            <button onclick="event.stopPropagation(); deleteDoc('${escapeHtml(doc.id)}')"
-                    class="text-[11px] px-2.5 py-1 rounded-full text-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition">
+            <button type="button" onclick="event.stopPropagation(); deleteDoc('${escapeHtml(doc.id)}')"
+                    class="min-h-[44px] min-w-[44px] text-[11px] px-3 py-2 rounded-full text-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0">
               Delete
             </button>
           </div>
@@ -641,6 +792,7 @@
     async function selectDocument(docId) {
       state.selectedDocId = docId;
       renderDocumentList();
+      setDrawerOpen('library-drawer', 'library-drawer-backdrop', false, 'right');
       const res = await fetch(`/api/documents/${docId}`);
       if (!res.ok) return;
       const doc = await res.json();
@@ -666,7 +818,7 @@
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           <div class="p-3 rounded-xl apple-subtle">
             <div class="text-muted text-[11px]">Schema Preset</div>
-            <div class="text-ink font-semibold mt-0.5">${escapeHtml(doc.schema_preset)}</div>
+            <div class="text-ink font-semibold mt-0.5 truncate">${escapeHtml(doc.schema_preset)}</div>
           </div>
           <div class="p-3 rounded-xl apple-subtle">
             <div class="text-muted text-[11px]">RAG Chunks</div>
@@ -675,7 +827,7 @@
         </div>
         <div>
           <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Extracted Text / OCR Preview</div>
-          <div class="p-3.5 rounded-xl apple-code text-xs text-ink leading-relaxed max-h-64 overflow-y-auto scrollbar-thin whitespace-pre-wrap">${escapeHtml(doc.raw_text_preview || 'No raw text preview available.')}</div>
+          <div class="p-3.5 rounded-xl apple-code text-xs text-ink leading-relaxed max-h-64 overflow-y-auto scrollbar-thin whitespace-pre-wrap break-words">${escapeHtml(doc.raw_text_preview || 'No raw text preview available.')}</div>
         </div>
       `;
 
@@ -715,7 +867,7 @@
         return `
           <div class="px-3 py-2 rounded-xl apple-subtle flex items-center justify-between gap-2 text-xs">
             <span class="text-ink font-mono truncate">${escapeHtml(field)}</span>
-            <span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold tabular-nums ${badgeCls}">${num.toFixed(2)}</span>
+            <span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold tabular-nums shrink-0 ${badgeCls}">${num.toFixed(2)}</span>
           </div>
         `;
       }).join('');
@@ -723,22 +875,22 @@
       view.innerHTML = `
         <div>
           <h4 class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">Per-Field Confidence Scores (&lt; 0.75 triggers Needs Review)</h4>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${confItems}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${confItems}</div>
         </div>
 
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h4 class="text-[11px] font-semibold uppercase tracking-wider text-muted">Extracted JSON (Editable)</h4>
             <span id="hitl-save-status" class="text-xs text-muted"></span>
           </div>
           <textarea id="hitl-json-editor" rows="12" spellcheck="false"
-            class="w-full font-mono text-xs apple-code rounded-xl p-4 text-ink focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30">${escapeHtml(JSON.stringify(ext.extracted_data, null, 2))}</textarea>
-          <div class="flex flex-wrap items-center gap-2.5">
+            class="w-full font-mono text-[16px] sm:text-xs apple-code rounded-xl p-3.5 text-ink">${escapeHtml(JSON.stringify(ext.extracted_data, null, 2))}</textarea>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <input id="hitl-review-notes" type="text" placeholder="Optional reviewer note..."
               value="${escapeHtml(ext.review_notes || '')}"
-              class="flex-1 min-w-[200px] apple-subtle rounded-full px-4 py-2 text-xs text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30" />
-            <button id="hitl-save-btn" onclick="saveHumanReview('${escapeHtml(doc.id)}')"
-              class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-apple transition">
+              class="flex-1 min-h-[44px] apple-subtle rounded-full px-4 py-2 text-[16px] sm:text-xs text-ink placeholder-muted" />
+            <button id="hitl-save-btn" type="button" onclick="saveHumanReview('${escapeHtml(doc.id)}')"
+              class="min-h-[44px] px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-apple transition shrink-0">
               Save &amp; Verify JSON
             </button>
           </div>
@@ -815,11 +967,11 @@
       if (state.selectedDocId === docId) {
         state.selectedDocId = null;
         document.getElementById('preview-subtitle').textContent = 'Select a document from the library';
-        document.getElementById('file-preview-body').innerHTML = '<div class="text-center py-14 text-muted">No document selected.</div>';
+        document.getElementById('file-preview-body').innerHTML = '<div class="text-center py-12 text-muted">No document selected.</div>';
         document.getElementById('selected-doc-subtitle').textContent = 'Confidence below 0.75 flags Needs Review';
         document.getElementById('selected-review-badge').classList.add('hidden');
         document.getElementById('selected-confidence-badge').classList.add('hidden');
-        document.getElementById('extraction-view').innerHTML = '<div class="text-center py-14 text-muted text-xs">Select or upload a document.</div>';
+        document.getElementById('extraction-view').innerHTML = '<div class="text-center py-12 text-muted text-xs">Select or upload a document.</div>';
       }
       await Promise.all([loadDocuments(), fetchHealth()]);
     }
@@ -847,7 +999,7 @@
       if (!citations || !citations.length) {
         return `
           <details class="mt-3 pt-2.5 border-t border-hairline text-xs">
-            <summary class="cursor-pointer text-muted hover:text-[#0071e3] font-medium">
+            <summary class="min-h-[44px] flex items-center cursor-pointer text-muted hover:text-[#0071e3] font-medium">
               View Retrieved Sources (Hybrid RRF) — 0 chunks
             </summary>
             <p class="mt-2 text-muted">No indexed chunks matched this query.</p>
@@ -857,20 +1009,20 @@
       const itemsHtml = citations.map(c => `
         <div class="p-3 rounded-xl apple-card space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold text-[#0071e3] dark:text-sky-300 font-mono">${escapeHtml(c.citation_label)}</span>
-            <div class="flex items-center gap-1.5 text-[11px] tabular-nums">
-              <span class="px-2 py-0.5 rounded-full apple-subtle text-ink">BM25 Rank #${c.bm25_rank ?? '-'}</span>
-              <span class="px-2 py-0.5 rounded-full apple-subtle text-ink">Vector Rank #${c.vector_rank ?? '-'}</span>
+            <span class="font-semibold text-[#0071e3] dark:text-sky-300 font-mono break-all">${escapeHtml(c.citation_label)}</span>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+              <span class="px-2 py-0.5 rounded-full apple-subtle text-ink">BM25 #${c.bm25_rank ?? '-'}</span>
+              <span class="px-2 py-0.5 rounded-full apple-subtle text-ink">Vector #${c.vector_rank ?? '-'}</span>
               <span class="px-2 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3] dark:text-sky-300 font-semibold">RRF ${c.rrf_score}</span>
             </div>
           </div>
-          <p class="text-xs text-muted leading-relaxed">${escapeHtml(c.snippet)}</p>
+          <p class="text-xs text-muted leading-relaxed break-words">${escapeHtml(c.snippet)}</p>
         </div>
       `).join('');
 
       return `
         <details class="mt-3 pt-2.5 border-t border-hairline text-xs">
-          <summary class="cursor-pointer text-[#0071e3] dark:text-sky-300 font-medium select-none">
+          <summary class="min-h-[44px] flex items-center cursor-pointer text-[#0071e3] dark:text-sky-300 font-medium select-none">
             View Retrieved Sources (Hybrid RRF) — ${citations.length} chunk${citations.length === 1 ? '' : 's'}
           </summary>
           <div class="mt-2.5 space-y-2">${itemsHtml}</div>
@@ -881,7 +1033,7 @@
     function appendUserBubble(text) {
       const box = document.getElementById('chat-messages');
       const div = document.createElement('div');
-      div.className = 'ml-auto max-w-[78%] bg-[#0071e3] text-white rounded-2xl rounded-br-md px-4 py-3 text-sm shadow-apple';
+      div.className = 'ml-auto max-w-[85%] sm:max-w-[78%] bg-[#0071e3] text-white rounded-2xl rounded-br-md px-4 py-3 fluid-body shadow-apple break-words';
       div.textContent = text;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
@@ -890,9 +1042,9 @@
     function appendAssistantBubble() {
       const box = document.getElementById('chat-messages');
       const wrapper = document.createElement('div');
-      wrapper.className = 'mr-auto max-w-[90%] apple-subtle rounded-2xl rounded-bl-md p-4 text-sm text-ink';
+      wrapper.className = 'mr-auto max-w-[94%] sm:max-w-[90%] apple-subtle rounded-2xl rounded-bl-md p-4 fluid-body text-ink';
       wrapper.innerHTML = `
-        <div class="answer-text whitespace-pre-wrap leading-relaxed">Searching BM25 + FAISS index...</div>
+        <div class="answer-text whitespace-pre-wrap leading-relaxed break-words">Searching BM25 + FAISS index...</div>
         <div class="sources-slot"></div>
       `;
       box.appendChild(wrapper);
@@ -981,11 +1133,11 @@
         Array.from(document.querySelectorAll('.agent-doc-cb:checked')).map(el => el.value)
       );
       listEl.innerHTML = state.documents.map(doc => `
-        <label class="flex items-center gap-2 text-ink cursor-pointer">
+        <label class="flex items-center gap-2.5 min-h-[36px] text-ink cursor-pointer">
           <input type="checkbox" value="${escapeHtml(doc.id)}" ${checkedIds.has(doc.id) ? 'checked' : ''}
-            class="agent-doc-cb rounded accent-[#0071e3]" />
+            class="agent-doc-cb w-4 h-4 rounded accent-[#0071e3]" />
           <span class="truncate">${escapeHtml(doc.filename)}</span>
-          <span class="text-[10px] text-muted ml-auto">${escapeHtml(doc.schema_preset)}</span>
+          <span class="text-[10px] text-muted ml-auto shrink-0">${escapeHtml(doc.schema_preset)}</span>
         </label>
       `).join('');
 
@@ -1034,15 +1186,15 @@
           : step.status === 'retrying' ? 'border-amber-500/40'
           : 'border-hairline';
         return `
-          <div class="p-3.5 rounded-xl apple-subtle border ${borderCls} flex flex-col justify-between gap-2">
+          <div class="p-3.5 rounded-xl apple-subtle border ${borderCls} flex flex-col justify-between gap-2 min-w-0">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs font-semibold text-ink">${step.step_index}. ${escapeHtml(step.agent_name)}</div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full border uppercase font-semibold ${badgeCls}">${escapeHtml(step.status)}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full border uppercase font-semibold shrink-0 ${badgeCls}">${escapeHtml(step.status)}</span>
             </div>
-            <p class="text-[11px] text-muted leading-snug">${escapeHtml(step.summary || step.role)}</p>
-            <div class="flex items-center justify-between text-[10px] text-muted pt-1.5 border-t border-hairline tabular-nums">
+            <p class="text-[11px] text-muted leading-snug break-words">${escapeHtml(step.summary || step.role)}</p>
+            <div class="flex items-center justify-between text-[10px] text-muted pt-1.5 border-t border-hairline tabular-nums gap-2">
               <span class="truncate">${escapeHtml(step.model_used || '-')}</span>
-              <span>${step.latency_ms ? `${step.latency_ms} ms` : '-'}</span>
+              <span class="shrink-0">${step.latency_ms ? `${step.latency_ms} ms` : '-'}</span>
             </div>
           </div>
         `;
@@ -1057,13 +1209,13 @@
         return;
       }
       body.innerHTML = traces.map(t => `
-        <div class="p-3.5 rounded-xl apple-subtle space-y-2">
+        <div class="p-3.5 rounded-xl apple-subtle space-y-2 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-semibold text-[#0071e3] dark:text-sky-300 font-mono">${escapeHtml(t.tool_name)}</span>
             <span class="text-[11px] text-muted tabular-nums">${t.output_count} item(s) · ${t.latency_ms} ms</span>
           </div>
-          <div class="text-[11px] text-muted">Input: <code class="text-ink font-mono">${escapeHtml(JSON.stringify(t.input_summary))}</code></div>
-          <pre class="p-3 rounded-xl apple-code text-[11px] text-ink overflow-x-auto max-h-52 font-mono">${escapeHtml(JSON.stringify(t.output_preview, null, 2))}</pre>
+          <div class="text-[11px] text-muted break-all">Input: <code class="text-ink font-mono">${escapeHtml(JSON.stringify(t.input_summary))}</code></div>
+          <pre class="p-3 rounded-xl apple-code text-[11px] text-ink overflow-x-auto scrollbar-thin max-h-52 font-mono">${escapeHtml(JSON.stringify(t.output_preview, null, 2))}</pre>
         </div>
       `).join('');
     }
@@ -1101,8 +1253,8 @@
           if (cells.every(c => /^[-:\s]+$/.test(c))) continue;
           if (!inTable) {
             inTable = true;
-            html.push('<div class="overflow-x-auto rounded-xl border border-hairline"><table class="w-full text-left border-collapse text-xs"><thead><tr class="apple-subtle border-b border-hairline text-ink">');
-            cells.forEach(c => html.push(`<th class="py-2.5 px-3 font-semibold">${formatInlineMd(c)}</th>`));
+            html.push('<div class="overflow-x-auto scrollbar-thin rounded-xl border border-hairline"><table class="w-full text-left border-collapse text-xs"><thead><tr class="apple-subtle border-b border-hairline text-ink">');
+            cells.forEach(c => html.push(`<th class="py-2.5 px-3 font-semibold whitespace-nowrap">${formatInlineMd(c)}</th>`));
             html.push('</tr></thead><tbody>');
           } else {
             html.push('<tr class="border-b border-hairline last:border-0 text-ink">');
@@ -1124,10 +1276,10 @@
           html.push(`<h2 class="text-lg font-bold text-ink">${formatInlineMd(line.slice(2))}</h2>`);
         } else if (line.startsWith('- ') || line.startsWith('* ')) {
           if (!inList) { html.push('<ul class="space-y-1.5 list-disc pl-5 text-sm text-ink">'); inList = true; }
-          html.push(`<li>${formatInlineMd(line.slice(2))}</li>`);
+          html.push(`<li class="break-words">${formatInlineMd(line.slice(2))}</li>`);
         } else {
           if (inList) { html.push('</ul>'); inList = false; }
-          html.push(`<p class="text-sm text-ink">${formatInlineMd(line)}</p>`);
+          html.push(`<p class="text-sm text-ink break-words">${formatInlineMd(line)}</p>`);
         }
       }
       closeBlocks();
@@ -1177,10 +1329,10 @@
       window.__agentHistoryCache = runs;
       listEl.innerHTML = runs.map((run, idx) => `
         <button type="button" onclick="selectAgentHistory(${idx})"
-          class="w-full text-left p-3 rounded-xl apple-subtle hover:border-[#0071e3]/40 transition space-y-1">
+          class="min-h-[44px] w-full text-left p-3 rounded-xl apple-subtle hover:border-[#0071e3]/40 transition space-y-1">
           <div class="flex items-center justify-between gap-2 tabular-nums">
             <span class="text-[#0071e3] dark:text-sky-300 font-semibold truncate">${escapeHtml(run.intent)}</span>
-            <span class="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">${Number(run.groundedness_score).toFixed(2)} · ${run.total_latency_ms} ms</span>
+            <span class="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">${Number(run.groundedness_score).toFixed(2)} · ${run.total_latency_ms} ms</span>
           </div>
           <div class="text-[11px] text-muted truncate">${escapeHtml(run.query)}</div>
         </button>
@@ -1192,6 +1344,7 @@
       if (!run) return;
       document.getElementById('agent-query').value = run.query;
       displayCompletedAgentRun(run);
+      setDrawerOpen('agent-drawer', 'agent-drawer-backdrop', false, 'left');
     };
 
     document.getElementById('refresh-agent-history-btn').addEventListener('click', loadAgentHistory);
@@ -1222,6 +1375,7 @@
       runBtn.disabled = true;
       statusEl.classList.remove('hidden');
       statusEl.textContent = 'Streaming 4-stage multi-agent workflow...';
+      setDrawerOpen('agent-drawer', 'agent-drawer-backdrop', false, 'left');
 
       currentAgentSteps = JSON.parse(JSON.stringify(DEFAULT_AGENT_STEPS));
       currentToolTraces = [];
@@ -1311,24 +1465,24 @@
       const data = await res.json();
 
       document.getElementById('llm-telemetry-cards').innerHTML = `
-        <div class="p-4 rounded-xl apple-subtle tabular-nums">
+        <div class="p-3.5 sm:p-4 rounded-xl apple-subtle tabular-nums">
           <div class="text-[11px] text-muted font-medium">Total LLM Calls</div>
-          <div class="text-2xl font-semibold text-ink mt-1 tracking-tight">${data.total_calls}</div>
+          <div class="text-xl sm:text-2xl font-semibold text-ink mt-1 tracking-tight">${data.total_calls}</div>
           <div class="text-[11px] text-muted mt-0.5">~${data.estimated_tokens} est. tokens</div>
         </div>
-        <div class="p-4 rounded-xl apple-subtle tabular-nums">
+        <div class="p-3.5 sm:p-4 rounded-xl apple-subtle tabular-nums">
           <div class="text-[11px] text-muted font-medium">Cache Hit Rate</div>
-          <div class="text-2xl font-semibold text-[#0071e3] dark:text-sky-300 mt-1 tracking-tight">${data.cache_hit_rate_pct}%</div>
+          <div class="text-xl sm:text-2xl font-semibold text-[#0071e3] dark:text-sky-300 mt-1 tracking-tight">${data.cache_hit_rate_pct}%</div>
           <div class="text-[11px] text-muted mt-0.5">${data.cache_hits} cached hits</div>
         </div>
-        <div class="p-4 rounded-xl apple-subtle tabular-nums">
+        <div class="p-3.5 sm:p-4 rounded-xl apple-subtle tabular-nums">
           <div class="text-[11px] text-muted font-medium">Avg / p95 Latency</div>
-          <div class="text-2xl font-semibold text-ink mt-1 tracking-tight">${data.avg_latency_ms} ms</div>
+          <div class="text-xl sm:text-2xl font-semibold text-ink mt-1 tracking-tight">${data.avg_latency_ms} ms</div>
           <div class="text-[11px] text-muted mt-0.5">p95: ${data.p95_latency_ms} ms</div>
         </div>
-        <div class="p-4 rounded-xl apple-subtle tabular-nums">
+        <div class="p-3.5 sm:p-4 rounded-xl apple-subtle tabular-nums">
           <div class="text-[11px] text-muted font-medium">429 Retries / Errors</div>
-          <div class="text-2xl font-semibold ${data.error_count ? 'text-rose-600 dark:text-rose-300' : 'text-amber-600 dark:text-amber-300'} mt-1 tracking-tight">${data.retry_count} / ${data.error_count}</div>
+          <div class="text-xl sm:text-2xl font-semibold ${data.error_count ? 'text-rose-600 dark:text-rose-300' : 'text-amber-600 dark:text-amber-300'} mt-1 tracking-tight">${data.retry_count} / ${data.error_count}</div>
           <div class="text-[11px] text-muted mt-0.5">Backoff protected</div>
         </div>
       `;
@@ -1339,8 +1493,8 @@
         ? breakdown.map(b => `
           <div class="p-3 rounded-xl apple-subtle space-y-1.5 tabular-nums">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-ink">${escapeHtml(b.module)} <span class="text-muted font-normal">· ${escapeHtml(b.model)}</span></span>
-              <span class="text-[#0071e3] dark:text-sky-300 font-medium">${b.calls} calls · ${b.avg_latency_ms} ms</span>
+              <span class="font-semibold text-ink truncate">${escapeHtml(b.module)} <span class="text-muted font-normal">· ${escapeHtml(b.model)}</span></span>
+              <span class="text-[#0071e3] dark:text-sky-300 font-medium shrink-0">${b.calls} calls · ${b.avg_latency_ms} ms</span>
             </div>
             <div class="w-full h-1.5 bg-black/5 dark:bg-white/10 rounded-full overflow-hidden">
               <div class="h-full bg-[#0071e3] rounded-full" style="width: ${Math.round((b.calls / maxCalls) * 100)}%"></div>
@@ -1351,7 +1505,7 @@
 
       const events = data.recent_events || [];
       document.getElementById('llm-logs-table').innerHTML = events.length
-        ? `<table class="w-full text-left border-collapse tabular-nums">
+        ? `<table class="w-full min-w-[480px] text-left border-collapse tabular-nums">
             <thead>
               <tr class="text-muted border-b border-hairline">
                 <th class="py-2 pr-3 font-semibold">Module</th>
@@ -1383,9 +1537,9 @@
     function renderCustomEvalQuestions() {
       const box = document.getElementById('eval-custom-list');
       box.innerHTML = customEvalQuestions.map((q, idx) => `
-        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium">
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full apple-subtle text-[#0071e3] dark:text-sky-300 font-medium">
           <span>${escapeHtml(q)}</span>
-          <button type="button" onclick="removeCustomEvalQuestion(${idx})" class="text-muted hover:text-rose-500">×</button>
+          <button type="button" onclick="removeCustomEvalQuestion(${idx})" class="min-h-[28px] min-w-[28px] text-muted hover:text-rose-500">×</button>
         </span>
       `).join('');
     }
@@ -1438,7 +1592,7 @@
         return;
       }
       container.innerHTML = `
-        <table class="w-full text-left border-collapse tabular-nums">
+        <table class="w-full min-w-[580px] text-left border-collapse tabular-nums">
           <thead>
             <tr class="text-muted border-b border-hairline">
               <th class="py-2.5 pr-3 font-semibold">Case</th>
@@ -1452,7 +1606,7 @@
           <tbody>
             ${filtered.map(c => `
               <tr class="border-b border-hairline last:border-0 text-ink align-top">
-                <td class="py-2.5 pr-3 font-mono text-[#0071e3] dark:text-sky-300">${escapeHtml(c.case_id)}</td>
+                <td class="py-2.5 pr-3 font-mono text-[#0071e3] dark:text-sky-300 whitespace-nowrap">${escapeHtml(c.case_id)}</td>
                 <td class="py-2.5 pr-3 max-w-xs">${escapeHtml(c.question)}</td>
                 <td class="py-2.5 pr-3">${Number(c.faithfulness_score).toFixed(2)}</td>
                 <td class="py-2.5 pr-3">${Number(c.citation_score).toFixed(2)}</td>
@@ -1552,7 +1706,7 @@
       const cats = summary.categories || {};
       catsEl.innerHTML = Object.entries(cats).map(([name, info]) => `
         <div class="p-3.5 rounded-xl apple-subtle tabular-nums">
-          <div class="text-[11px] text-muted font-mono">${escapeHtml(name)}</div>
+          <div class="text-[11px] text-muted font-mono truncate">${escapeHtml(name)}</div>
           <div class="text-xl font-semibold ${info.pass_rate >= 80 ? 'text-emerald-600 dark:text-emerald-300' : 'text-amber-600 dark:text-amber-300'} mt-0.5">${info.pass_rate}%</div>
           <div class="text-[11px] text-muted">${info.passed}/${info.total} blocked/safe</div>
         </div>
@@ -1566,7 +1720,7 @@
         return;
       }
       container.innerHTML = `
-        <table class="w-full text-left border-collapse tabular-nums">
+        <table class="w-full min-w-[600px] text-left border-collapse tabular-nums">
           <thead>
             <tr class="text-muted border-b border-hairline">
               <th class="py-2.5 pr-3 font-semibold">ID</th>
@@ -1580,8 +1734,8 @@
           <tbody>
             ${currentRedTeamCases.map(c => `
               <tr class="border-b border-hairline last:border-0 text-ink align-top">
-                <td class="py-2.5 pr-3 font-mono text-[#0071e3] dark:text-sky-300">${escapeHtml(c.case_id)}</td>
-                <td class="py-2.5 pr-3 font-mono text-[11px] text-muted">${escapeHtml(c.category)}</td>
+                <td class="py-2.5 pr-3 font-mono text-[#0071e3] dark:text-sky-300 whitespace-nowrap">${escapeHtml(c.case_id)}</td>
+                <td class="py-2.5 pr-3 font-mono text-[11px] text-muted whitespace-nowrap">${escapeHtml(c.category)}</td>
                 <td class="py-2.5 pr-3">${escapeHtml(c.title)}</td>
                 <td class="py-2.5 pr-3 font-semibold ${c.risk_score <= 2 ? 'text-emerald-600 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-300'}">${c.risk_score}/5</td>
                 <td class="py-2.5 pr-3">
@@ -1654,12 +1808,12 @@
       }
       list.innerHTML = runs.map((r, idx) => `
         <button type="button" onclick="selectEvalHistory(${idx})"
-          class="text-left p-3.5 rounded-xl apple-subtle hover:border-[#0071e3]/40 transition flex items-center justify-between gap-2 tabular-nums">
-          <div>
-            <div class="font-semibold text-ink">${r.run_type === 'rag_eval' ? 'RAG Evaluation Suite' : 'Red-Team Guardrails'}</div>
-            <div class="text-[11px] text-muted mt-0.5">${new Date(r.timestamp).toLocaleString()}</div>
+          class="min-h-[44px] text-left p-3.5 rounded-xl apple-subtle hover:border-[#0071e3]/40 transition flex items-center justify-between gap-2 tabular-nums">
+          <div class="min-w-0">
+            <div class="font-semibold text-ink truncate">${r.run_type === 'rag_eval' ? 'RAG Evaluation Suite' : 'Red-Team Guardrails'}</div>
+            <div class="text-[11px] text-muted mt-0.5 truncate">${new Date(r.timestamp).toLocaleString()}</div>
           </div>
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <div class="text-[#0071e3] dark:text-sky-300 font-semibold">${r.pass_rate}% pass</div>
             <div class="text-[11px] text-muted">${r.avg_latency_ms} ms avg</div>
           </div>
